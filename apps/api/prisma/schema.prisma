@@ -1,0 +1,340 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MessageStatus {
+  UNREAD
+  READ
+  ARCHIVED
+}
+
+enum AnalyticsEventType {
+  PAGE_VIEW
+  PROJECT_VIEW
+  CV_DOWNLOAD
+}
+
+model Admin {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String        @map("password_hash")
+  isActive     Boolean       @default(true) @map("is_active")
+  lastLoginAt  DateTime?     @map("last_login_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  activityLogs ActivityLog[]
+
+  @@map("admins")
+}
+
+model Profile {
+  id                 String       @id @default(cuid())
+  fullName           String       @map("full_name")
+  headline           String
+  shortBio           String       @map("short_bio")
+  bio                String       @db.Text
+  location           String?
+  email              String?
+  phone              String?
+  avatarUrl          String?      @map("avatar_url")
+  availabilityStatus String?      @map("availability_status")
+  isPublic           Boolean      @default(true) @map("is_public")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  socialLinks        SocialLink[]
+
+  @@map("profiles")
+}
+
+model SocialLink {
+  id           String   @id @default(cuid())
+  platform     String
+  label        String
+  url          String
+  icon         String?
+  displayOrder Int      @default(0) @map("display_order")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  profileId    String   @map("profile_id")
+  profile      Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([profileId, displayOrder])
+  @@map("social_links")
+}
+
+model SkillCategory {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  slug         String   @unique
+  description  String?
+  displayOrder Int      @default(0) @map("display_order")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  skills       Skill[]
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([displayOrder])
+  @@map("skill_categories")
+}
+
+model Skill {
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  icon         String?
+  proficiency  Int?
+  isFeatured   Boolean       @default(false) @map("is_featured")
+  displayOrder Int           @default(0) @map("display_order")
+  isVisible    Boolean       @default(true) @map("is_visible")
+  categoryId   String        @map("category_id")
+  category     SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@unique([categoryId, name])
+  @@index([categoryId, displayOrder])
+  @@index([isFeatured])
+  @@map("skills")
+}
+
+model ProjectCategory {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  slug         String    @unique
+  description  String?
+  displayOrder Int       @default(0) @map("display_order")
+  projects     Project[]
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([displayOrder])
+  @@map("categories")
+}
+
+model Technology {
+  id        String              @id @default(cuid())
+  name      String              @unique
+  slug      String              @unique
+  icon      String?
+  color     String?
+  projects  ProjectTechnology[]
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+
+  @@map("technologies")
+}
+
+model Project {
+  id              String              @id @default(cuid())
+  title           String
+  slug            String              @unique
+  summary         String
+  description     String              @db.Text
+  problem         String?             @db.Text
+  solution        String?             @db.Text
+  role            String?
+  features        String[]            @default([])
+  status          ProjectStatus       @default(DRAFT)
+  isFeatured      Boolean             @default(false) @map("is_featured")
+  displayOrder    Int                 @default(0) @map("display_order")
+  githubUrl       String?             @map("github_url")
+  liveUrl         String?             @map("live_url")
+  publishedAt     DateTime?           @map("published_at")
+  categoryId      String?             @map("category_id")
+  category        ProjectCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  technologies    ProjectTechnology[]
+  images          ProjectImage[]
+  analyticsEvents AnalyticsEvent[]
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  @@index([status, isFeatured, displayOrder])
+  @@index([categoryId])
+  @@map("projects")
+}
+
+model ProjectTechnology {
+  projectId    String     @map("project_id")
+  technologyId String     @map("technology_id")
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  technology   Technology @relation(fields: [technologyId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, technologyId])
+  @@index([technologyId])
+  @@map("project_technologies")
+}
+
+model ProjectImage {
+  id           String   @id @default(cuid())
+  url          String
+  altText      String?  @map("alt_text")
+  caption      String?
+  displayOrder Int      @default(0) @map("display_order")
+  isCover      Boolean  @default(false) @map("is_cover")
+  projectId    String   @map("project_id")
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId, displayOrder])
+  @@map("project_images")
+}
+
+model Experience {
+  id               String    @id @default(cuid())
+  company          String
+  role             String
+  location         String?
+  employmentType   String?   @map("employment_type")
+  startDate        DateTime  @map("start_date")
+  endDate          DateTime? @map("end_date")
+  isCurrent        Boolean   @default(false) @map("is_current")
+  description      String?   @db.Text
+  responsibilities String[]  @default([])
+  achievements     String[]  @default([])
+  displayOrder     Int       @default(0) @map("display_order")
+  isVisible        Boolean   @default(true) @map("is_visible")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([isVisible, displayOrder])
+  @@map("experiences")
+}
+
+model Education {
+  id            String    @id @default(cuid())
+  institution   String
+  qualification String
+  fieldOfStudy  String?   @map("field_of_study")
+  location      String?
+  startDate     DateTime  @map("start_date")
+  endDate       DateTime? @map("end_date")
+  isCurrent     Boolean   @default(false) @map("is_current")
+  grade         String?
+  description   String?   @db.Text
+  displayOrder  Int       @default(0) @map("display_order")
+  isVisible     Boolean   @default(true) @map("is_visible")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([isVisible, displayOrder])
+  @@map("educations")
+}
+
+model Certification {
+  id            String    @id @default(cuid())
+  name          String
+  issuer        String
+  issueDate     DateTime  @map("issue_date")
+  expiryDate    DateTime? @map("expiry_date")
+  credentialId  String?   @map("credential_id")
+  credentialUrl String?   @map("credential_url")
+  fileUrl       String?   @map("file_url")
+  displayOrder  Int       @default(0) @map("display_order")
+  isVisible     Boolean   @default(true) @map("is_visible")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([isVisible, displayOrder])
+  @@map("certifications")
+}
+
+model Resume {
+  id              String           @id @default(cuid())
+  title           String
+  versionLabel    String           @map("version_label")
+  fileName        String           @map("file_name")
+  fileUrl         String           @map("file_url")
+  storageKey      String?          @map("storage_key")
+  mimeType        String           @map("mime_type")
+  fileSize        Int              @map("file_size")
+  isActive        Boolean          @default(false) @map("is_active")
+  downloadCount   Int              @default(0) @map("download_count")
+  uploadedAt      DateTime         @default(now()) @map("uploaded_at")
+  analyticsEvents AnalyticsEvent[]
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("resumes")
+}
+
+model ContactMessage {
+  id          String        @id @default(cuid())
+  senderName  String        @map("sender_name")
+  senderEmail String        @map("sender_email")
+  subject     String
+  message     String        @db.Text
+  company     String?
+  status      MessageStatus @default(UNREAD)
+  ipHash      String?       @map("ip_hash")
+  userAgent   String?       @map("user_agent")
+  readAt      DateTime?     @map("read_at")
+  archivedAt  DateTime?     @map("archived_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("contact_messages")
+}
+
+model AnalyticsEvent {
+  id          String             @id @default(cuid())
+  eventType   AnalyticsEventType @map("event_type")
+  path        String
+  projectId   String?            @map("project_id")
+  project     Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  resumeId    String?            @map("resume_id")
+  resume      Resume?            @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  referrer    String?
+  country     String?
+  deviceType  String?            @map("device_type")
+  sessionHash String?            @map("session_hash")
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  @@index([eventType, createdAt])
+  @@index([projectId])
+  @@index([resumeId])
+  @@map("analytics_events")
+}
+
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  description String?
+  isPublic    Boolean  @default(false) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  adminId    String?  @map("admin_id")
+  admin      Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([adminId, createdAt])
+  @@index([entityType, entityId])
+  @@map("activity_logs")
+}
