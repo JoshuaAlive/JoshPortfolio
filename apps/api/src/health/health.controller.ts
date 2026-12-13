@@ -1,19 +1,26 @@
 import { Controller, Get } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 
 export interface HealthResponse {
-  status: 'ok';
+  status: 'ok' | 'degraded';
   service: string;
+  database: 'up' | 'down';
   timestamp: string;
   uptimeSeconds: number;
 }
 
 @Controller('health')
 export class HealthController {
+  constructor(private readonly prisma: PrismaService) {}
+
   @Get()
-  getHealth(): HealthResponse {
+  async getHealth(): Promise<HealthResponse> {
+    const dbUp = await this.prisma.isHealthy();
+
     return {
-      status: 'ok',
+      status: dbUp ? 'ok' : 'degraded',
       service: 'portfolio-api',
+      database: dbUp ? 'up' : 'down',
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.floor(process.uptime()),
     };
