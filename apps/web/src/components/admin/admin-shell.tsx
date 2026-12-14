@@ -13,6 +13,7 @@ const ADMIN_NAV = [
   { label: 'Profile & Links', href: '/admin/profile' },
   { label: 'Skills', href: '/admin/skills' },
   { label: 'Projects', href: '/admin/projects' },
+  { label: 'Experience & Edu', href: '/admin/background' },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

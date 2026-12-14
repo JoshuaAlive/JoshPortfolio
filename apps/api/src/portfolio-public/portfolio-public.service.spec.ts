@@ -12,6 +12,9 @@ describe('PortfolioPublicService', () => {
     project: { count: jest.Mock; findMany: jest.Mock; findFirst: jest.Mock };
     projectCategory: { findMany: jest.Mock };
     technology: { findMany: jest.Mock };
+    experience: { findMany: jest.Mock };
+    education: { findMany: jest.Mock };
+    certification: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -21,6 +24,9 @@ describe('PortfolioPublicService', () => {
       project: { count: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
       projectCategory: { findMany: jest.fn() },
       technology: { findMany: jest.fn() },
+      experience: { findMany: jest.fn() },
+      education: { findMany: jest.fn() },
+      certification: { findMany: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -160,5 +166,17 @@ describe('PortfolioPublicService', () => {
     await expect(service.getPublicProjectBySlug('draft-internal-tool')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('returns visible experience, education, and certification records', async () => {
+    prisma.experience.findMany.mockResolvedValue([{ id: 'exp-1', company: 'AliveDev' }]);
+    prisma.education.findMany.mockResolvedValue([{ id: 'edu-1', institution: 'FUTA' }]);
+    prisma.certification.findMany.mockResolvedValue([]);
+
+    const result = await service.getPublicBackground();
+
+    expect(result.experiences).toHaveLength(1);
+    expect(result.educations).toHaveLength(1);
+    expect(result.certifications).toHaveLength(0);
   });
 });

@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ListProjectsQueryDto } from './dto/list-projects.query.dto';
 import {
   PortfolioPublicService,
+  PublicBackgroundResponse,
   PublicProfileResponse,
   PublicProjectDetail,
   PublicProjectsListResponse,
@@ -30,5 +31,10 @@ export class PortfolioPublicController {
   @Get('projects/:slug')
   getProjectBySlug(@Param('slug') slug: string): Promise<PublicProjectDetail> {
     return this.portfolioPublicService.getPublicProjectBySlug(slug);
+  }
+
+  @Get('background')
+  getBackground(): Promise<PublicBackgroundResponse> {
+    return this.portfolioPublicService.getPublicBackground();
   }
 }

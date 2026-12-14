@@ -108,6 +108,53 @@ export interface PublicProjectsListResponse {
   };
 }
 
+export interface PublicExperience {
+  id: string;
+  company: string;
+  role: string;
+  location: string | null;
+  employmentType: string | null;
+  startDate: Date;
+  endDate: Date | null;
+  isCurrent: boolean;
+  description: string | null;
+  responsibilities: string[];
+  achievements: string[];
+  displayOrder: number;
+}
+
+export interface PublicEducation {
+  id: string;
+  institution: string;
+  qualification: string;
+  fieldOfStudy: string | null;
+  location: string | null;
+  startDate: Date;
+  endDate: Date | null;
+  isCurrent: boolean;
+  grade: string | null;
+  description: string | null;
+  displayOrder: number;
+}
+
+export interface PublicCertification {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate: Date;
+  expiryDate: Date | null;
+  credentialId: string | null;
+  credentialUrl: string | null;
+  fileUrl: string | null;
+  displayOrder: number;
+}
+
+export interface PublicBackgroundResponse {
+  experiences: PublicExperience[];
+  educations: PublicEducation[];
+  certifications: PublicCertification[];
+}
+
 @Injectable()
 export class PortfolioPublicService {
   constructor(private readonly prisma: PrismaService) {}
@@ -393,5 +440,62 @@ export class PortfolioPublicService {
       coverImage: project.images[0] ?? null,
       images: project.images,
     };
+  }
+
+  async getPublicBackground(): Promise<PublicBackgroundResponse> {
+    const [experiences, educations, certifications] = await Promise.all([
+      this.prisma.experience.findMany({
+        where: { isVisible: true },
+        orderBy: [{ displayOrder: 'asc' }, { startDate: 'desc' }],
+        select: {
+          id: true,
+          company: true,
+          role: true,
+          location: true,
+          employmentType: true,
+          startDate: true,
+          endDate: true,
+          isCurrent: true,
+          description: true,
+          responsibilities: true,
+          achievements: true,
+          displayOrder: true,
+        },
+      }),
+      this.prisma.education.findMany({
+        where: { isVisible: true },
+        orderBy: [{ displayOrder: 'asc' }, { startDate: 'desc' }],
+        select: {
+          id: true,
+          institution: true,
+          qualification: true,
+          fieldOfStudy: true,
+          location: true,
+          startDate: true,
+          endDate: true,
+          isCurrent: true,
+          grade: true,
+          description: true,
+          displayOrder: true,
+        },
+      }),
+      this.prisma.certification.findMany({
+        where: { isVisible: true },
+        orderBy: [{ displayOrder: 'asc' }, { issueDate: 'desc' }],
+        select: {
+          id: true,
+          name: true,
+          issuer: true,
+          issueDate: true,
+          expiryDate: true,
+          credentialId: true,
+          credentialUrl: true,
+          fileUrl: true,
+          displayOrder: true,
+        },
+      }),
+    ]);
+
+    return { experiences, educations, certifications };
   }
 }
