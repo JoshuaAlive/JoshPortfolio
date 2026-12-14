@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { HeroSection } from '@/components/home/hero-section';
+import { Badge } from '@/components/ui/badge';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { fetchPublicProfile, fetchPublicSkills } from '@/lib/api';
 
 export const metadata: Metadata = {
   title: 'Home',
@@ -30,10 +32,45 @@ const HIGHLIGHTS = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [profile, skillsData] = await Promise.all([
+    fetchPublicProfile(),
+    fetchPublicSkills(),
+  ]);
+
+  const featuredSkills = skillsData?.featuredSkills ?? [];
+
   return (
     <>
-      <HeroSection />
+      <HeroSection profile={profile} />
+
+      {featuredSkills.length > 0 ? (
+        <section
+          aria-labelledby="featured-skills-heading"
+          className="border-t border-border bg-surface py-10"
+        >
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <div>
+              <h2
+                id="featured-skills-heading"
+                className="text-sm font-semibold uppercase tracking-wider text-muted"
+              >
+                Core Technologies
+              </h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {featuredSkills.map((skill) => (
+                  <Badge key={skill.id} variant="accent">
+                    {skill.name}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+            <LinkButton href="/about" variant="ghost" size="sm">
+              All Skills &rarr;
+            </LinkButton>
+          </div>
+        </section>
+      ) : null}
 
       <section
         aria-labelledby="explore-heading"
