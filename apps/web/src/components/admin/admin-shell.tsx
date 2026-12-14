@@ -49,15 +49,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (checking) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-72 w-full rounded-2xl" />
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
@@ -66,9 +57,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <Link href="/admin" className="text-base font-bold tracking-tight">
               Portfolio Admin
             </Link>
-            <span className="hidden text-xs text-muted sm:inline">
-              Signed in as {admin?.name}
-            </span>
+            {admin ? (
+              <span className="hidden text-xs text-muted sm:inline">
+                Signed in as {admin.name}
+              </span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-3">
@@ -112,7 +105,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">
+          {checking ? (
+            <div className="space-y-6">
+              <Skeleton className="h-10 w-64" />
+              <Skeleton className="h-72 w-full rounded-2xl" />
+            </div>
+          ) : null}
+          <div className={checking ? 'hidden' : undefined}>{children}</div>
+        </main>
       </div>
     </div>
   );
