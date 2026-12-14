@@ -22,9 +22,15 @@ import { extname, join } from 'node:path';
 import type { AuthenticatedAdmin } from '../auth/auth.types';
 import { CurrentAdmin } from '../auth/decorators/current-admin.decorator';
 import { AdminAuthGuard } from '../auth/guards/admin-auth.guard';
+import { AdminBackgroundService } from './admin-background.service';
 import { AdminProfileService } from './admin-profile.service';
 import { AdminProjectsService } from './admin-projects.service';
 import { AdminSkillsService } from './admin-skills.service';
+import {
+  UpsertCertificationDto,
+  UpsertEducationDto,
+  UpsertExperienceDto,
+} from './dto/background.dto';
 import { CreateSocialLinkDto, UpdateProfileDto, UpdateSocialLinkDto } from './dto/profile.dto';
 import {
   AddProjectImageDto,
@@ -63,6 +69,7 @@ export class AdminContentController {
     private readonly profileService: AdminProfileService,
     private readonly skillsService: AdminSkillsService,
     private readonly projectsService: AdminProjectsService,
+    private readonly backgroundService: AdminBackgroundService,
     private readonly config: ConfigService,
   ) {}
 
@@ -279,5 +286,83 @@ export class AdminContentController {
     @Param('imageId') imageId: string,
   ) {
     return this.projectsService.deleteProjectImage(admin.id, projectId, imageId);
+  }
+
+  // Experience
+  @Get('experience')
+  listExperiences() {
+    return this.backgroundService.listExperiences();
+  }
+
+  @Post('experience')
+  createExperience(@CurrentAdmin() admin: AuthenticatedAdmin, @Body() dto: UpsertExperienceDto) {
+    return this.backgroundService.createExperience(admin.id, dto);
+  }
+
+  @Put('experience/:id')
+  updateExperience(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('id') id: string,
+    @Body() dto: UpsertExperienceDto,
+  ) {
+    return this.backgroundService.updateExperience(admin.id, id, dto);
+  }
+
+  @Delete('experience/:id')
+  deleteExperience(@CurrentAdmin() admin: AuthenticatedAdmin, @Param('id') id: string) {
+    return this.backgroundService.deleteExperience(admin.id, id);
+  }
+
+  // Education
+  @Get('education')
+  listEducations() {
+    return this.backgroundService.listEducations();
+  }
+
+  @Post('education')
+  createEducation(@CurrentAdmin() admin: AuthenticatedAdmin, @Body() dto: UpsertEducationDto) {
+    return this.backgroundService.createEducation(admin.id, dto);
+  }
+
+  @Put('education/:id')
+  updateEducation(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('id') id: string,
+    @Body() dto: UpsertEducationDto,
+  ) {
+    return this.backgroundService.updateEducation(admin.id, id, dto);
+  }
+
+  @Delete('education/:id')
+  deleteEducation(@CurrentAdmin() admin: AuthenticatedAdmin, @Param('id') id: string) {
+    return this.backgroundService.deleteEducation(admin.id, id);
+  }
+
+  // Certifications
+  @Get('certifications')
+  listCertifications() {
+    return this.backgroundService.listCertifications();
+  }
+
+  @Post('certifications')
+  createCertification(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Body() dto: UpsertCertificationDto,
+  ) {
+    return this.backgroundService.createCertification(admin.id, dto);
+  }
+
+  @Put('certifications/:id')
+  updateCertification(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('id') id: string,
+    @Body() dto: UpsertCertificationDto,
+  ) {
+    return this.backgroundService.updateCertification(admin.id, id, dto);
+  }
+
+  @Delete('certifications/:id')
+  deleteCertification(@CurrentAdmin() admin: AuthenticatedAdmin, @Param('id') id: string) {
+    return this.backgroundService.deleteCertification(admin.id, id);
   }
 }

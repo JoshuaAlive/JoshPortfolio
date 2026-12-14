@@ -103,6 +103,53 @@ export interface PublicProjectsListResponse {
   };
 }
 
+export interface PublicExperience {
+  id: string;
+  company: string;
+  role: string;
+  location: string | null;
+  employmentType: string | null;
+  startDate: string;
+  endDate: string | null;
+  isCurrent: boolean;
+  description: string | null;
+  responsibilities: string[];
+  achievements: string[];
+  displayOrder: number;
+}
+
+export interface PublicEducation {
+  id: string;
+  institution: string;
+  qualification: string;
+  fieldOfStudy: string | null;
+  location: string | null;
+  startDate: string;
+  endDate: string | null;
+  isCurrent: boolean;
+  grade: string | null;
+  description: string | null;
+  displayOrder: number;
+}
+
+export interface PublicCertification {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate: string;
+  expiryDate: string | null;
+  credentialId: string | null;
+  credentialUrl: string | null;
+  fileUrl: string | null;
+  displayOrder: number;
+}
+
+export interface PublicBackgroundResponse {
+  experiences: PublicExperience[];
+  educations: PublicEducation[];
+  certifications: PublicCertification[];
+}
+
 export interface FetchProjectsParams {
   search?: string;
   category?: string;
@@ -157,4 +204,8 @@ export function fetchPublicProjects(
 
 export function fetchPublicProjectBySlug(slug: string): Promise<PublicProjectDetail | null> {
   return fetchPublicJson<PublicProjectDetail>(`/public/projects/${encodeURIComponent(slug)}`);
+}
+
+export function fetchPublicBackground(): Promise<PublicBackgroundResponse | null> {
+  return fetchPublicJson<PublicBackgroundResponse>('/public/background');
 }

@@ -20,6 +20,12 @@ const MODULES = [
     href: '/admin/projects',
     cta: 'Manage Projects',
   },
+  {
+    title: 'Experience, Education & Certs',
+    description: 'Manage career history, academic degrees, and professional certifications.',
+    href: '/admin/background',
+    cta: 'Manage Background',
+  },
 ];
 
 export default function AdminDashboardPage() {
