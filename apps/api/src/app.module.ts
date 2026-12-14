@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { HealthController } from './health/health.controller';
 import { PortfolioPublicModule } from './portfolio-public/portfolio-public.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ResumesModule } from './resumes/resumes.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     PortfolioPublicModule,
     AdminContentModule,
+    ResumesModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],
