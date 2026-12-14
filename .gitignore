@@ -8,6 +8,7 @@ dist/
 build/
 .next/
 out/
+uploads/
 
 # Environment variables
 .env
