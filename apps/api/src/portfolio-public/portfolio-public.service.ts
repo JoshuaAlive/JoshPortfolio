@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, ProjectStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ListProjectsQueryDto } from './dto/list-projects.query.dto';
 
 export interface PublicSocialLink {
   id: string;
@@ -45,6 +47,65 @@ export interface PublicSkillCategory {
 export interface PublicSkillsResponse {
   categories: PublicSkillCategory[];
   featuredSkills: PublicSkill[];
+}
+
+export interface PublicProjectTechnology {
+  id: string;
+  name: string;
+  slug: string;
+  color: string | null;
+}
+
+export interface PublicProjectCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface PublicProjectImage {
+  id: string;
+  url: string;
+  altText: string | null;
+  caption: string | null;
+  isCover: boolean;
+  displayOrder: number;
+}
+
+export interface PublicProjectListItem {
+  id: string;
+  title: string;
+  slug: string;
+  summary: string;
+  role: string | null;
+  isFeatured: boolean;
+  githubUrl: string | null;
+  liveUrl: string | null;
+  publishedAt: Date | null;
+  category: PublicProjectCategory | null;
+  technologies: PublicProjectTechnology[];
+  coverImage: PublicProjectImage | null;
+}
+
+export interface PublicProjectDetail extends PublicProjectListItem {
+  description: string;
+  problem: string | null;
+  solution: string | null;
+  features: string[];
+  images: PublicProjectImage[];
+}
+
+export interface PublicProjectsListResponse {
+  items: PublicProjectListItem[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filters: {
+    categories: PublicProjectCategory[];
+    technologies: PublicProjectTechnology[];
+  };
 }
 
 @Injectable()
@@ -121,6 +182,216 @@ export class PortfolioPublicService {
     return {
       categories: nonEmptyCategories,
       featuredSkills,
+    };
+  }
+
+  private getProjectOrderBy(
+    sort: ListProjectsQueryDto['sort'],
+  ): Prisma.ProjectOrderByWithRelationInput[] {
+    switch (sort) {
+      case 'newest':
+        return [{ publishedAt: 'desc' }, { createdAt: 'desc' }];
+      case 'oldest':
+        return [{ publishedAt: 'asc' }, { createdAt: 'asc' }];
+      case 'title':
+        return [{ title: 'asc' }];
+      case 'order':
+      default:
+        return [{ isFeatured: 'desc' }, { displayOrder: 'asc' }, { publishedAt: 'desc' }];
+    }
+  }
+
+  async listPublicProjects(query: ListProjectsQueryDto): Promise<PublicProjectsListResponse> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 9;
+    const skip = (page - 1) * limit;
+    const search = query.search?.trim();
+
+    const where: Prisma.ProjectWhereInput = {
+      status: ProjectStatus.PUBLISHED,
+      ...(typeof query.featured === 'boolean' ? { isFeatured: query.featured } : {}),
+      ...(query.category ? { category: { slug: query.category } } : {}),
+      ...(query.technology
+        ? { technologies: { some: { technology: { slug: query.technology } } } }
+        : {}),
+      ...(search
+        ? {
+            OR: [
+              { title: { contains: search, mode: 'insensitive' } },
+              { summary: { contains: search, mode: 'insensitive' } },
+              { description: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, rawProjects, categories, technologies] = await Promise.all([
+      this.prisma.project.count({ where }),
+      this.prisma.project.findMany({
+        where,
+        orderBy: this.getProjectOrderBy(query.sort),
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          summary: true,
+          role: true,
+          isFeatured: true,
+          githubUrl: true,
+          liveUrl: true,
+          publishedAt: true,
+          category: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+          technologies: {
+            select: {
+              technology: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  color: true,
+                },
+              },
+            },
+          },
+          images: {
+            orderBy: [{ isCover: 'desc' }, { displayOrder: 'asc' }],
+            take: 1,
+            select: {
+              id: true,
+              url: true,
+              altText: true,
+              caption: true,
+              isCover: true,
+              displayOrder: true,
+            },
+          },
+        },
+      }),
+      this.prisma.projectCategory.findMany({
+        where: { projects: { some: { status: ProjectStatus.PUBLISHED } } },
+        orderBy: { displayOrder: 'asc' },
+        select: { id: true, name: true, slug: true },
+      }),
+      this.prisma.technology.findMany({
+        where: { projects: { some: { project: { status: ProjectStatus.PUBLISHED } } } },
+        orderBy: { name: 'asc' },
+        select: { id: true, name: true, slug: true, color: true },
+      }),
+    ]);
+
+    const items: PublicProjectListItem[] = rawProjects.map((project) => ({
+      id: project.id,
+      title: project.title,
+      slug: project.slug,
+      summary: project.summary,
+      role: project.role,
+      isFeatured: project.isFeatured,
+      githubUrl: project.githubUrl,
+      liveUrl: project.liveUrl,
+      publishedAt: project.publishedAt,
+      category: project.category,
+      technologies: project.technologies.map((item) => item.technology),
+      coverImage: project.images[0] ?? null,
+    }));
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+      filters: {
+        categories,
+        technologies,
+      },
+    };
+  }
+
+  async getPublicProjectBySlug(slug: string): Promise<PublicProjectDetail> {
+    const project = await this.prisma.project.findFirst({
+      where: {
+        slug,
+        status: ProjectStatus.PUBLISHED,
+      },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        summary: true,
+        description: true,
+        problem: true,
+        solution: true,
+        role: true,
+        features: true,
+        isFeatured: true,
+        githubUrl: true,
+        liveUrl: true,
+        publishedAt: true,
+        category: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+        technologies: {
+          select: {
+            technology: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                color: true,
+              },
+            },
+          },
+        },
+        images: {
+          orderBy: [{ isCover: 'desc' }, { displayOrder: 'asc' }],
+          select: {
+            id: true,
+            url: true,
+            altText: true,
+            caption: true,
+            isCover: true,
+            displayOrder: true,
+          },
+        },
+      },
+    });
+
+    if (!project) {
+      throw new NotFoundException('Published project not found');
+    }
+
+    return {
+      id: project.id,
+      title: project.title,
+      slug: project.slug,
+      summary: project.summary,
+      description: project.description,
+      problem: project.problem,
+      solution: project.solution,
+      role: project.role,
+      features: project.features,
+      isFeatured: project.isFeatured,
+      githubUrl: project.githubUrl,
+      liveUrl: project.liveUrl,
+      publishedAt: project.publishedAt,
+      category: project.category,
+      technologies: project.technologies.map((item) => item.technology),
+      coverImage: project.images[0] ?? null,
+      images: project.images,
     };
   }
 }

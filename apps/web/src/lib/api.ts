@@ -44,6 +44,75 @@ export interface PublicSkillsResponse {
   featuredSkills: PublicSkill[];
 }
 
+export interface PublicProjectTechnology {
+  id: string;
+  name: string;
+  slug: string;
+  color: string | null;
+}
+
+export interface PublicProjectCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface PublicProjectImage {
+  id: string;
+  url: string;
+  altText: string | null;
+  caption: string | null;
+  isCover: boolean;
+  displayOrder: number;
+}
+
+export interface PublicProjectListItem {
+  id: string;
+  title: string;
+  slug: string;
+  summary: string;
+  role: string | null;
+  isFeatured: boolean;
+  githubUrl: string | null;
+  liveUrl: string | null;
+  publishedAt: string | null;
+  category: PublicProjectCategory | null;
+  technologies: PublicProjectTechnology[];
+  coverImage: PublicProjectImage | null;
+}
+
+export interface PublicProjectDetail extends PublicProjectListItem {
+  description: string;
+  problem: string | null;
+  solution: string | null;
+  features: string[];
+  images: PublicProjectImage[];
+}
+
+export interface PublicProjectsListResponse {
+  items: PublicProjectListItem[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filters: {
+    categories: PublicProjectCategory[];
+    technologies: PublicProjectTechnology[];
+  };
+}
+
+export interface FetchProjectsParams {
+  search?: string;
+  category?: string;
+  technology?: string;
+  featured?: boolean;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}
+
 function getApiBaseUrl(): string {
   return process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 }
@@ -68,4 +137,24 @@ export function fetchPublicProfile(): Promise<PublicProfile | null> {
 
 export function fetchPublicSkills(): Promise<PublicSkillsResponse | null> {
   return fetchPublicJson<PublicSkillsResponse>('/public/skills');
+}
+
+export function fetchPublicProjects(
+  params: FetchProjectsParams = {},
+): Promise<PublicProjectsListResponse | null> {
+  const searchParams = new URLSearchParams();
+  if (params.search) searchParams.set('search', params.search);
+  if (params.category) searchParams.set('category', params.category);
+  if (params.technology) searchParams.set('technology', params.technology);
+  if (typeof params.featured === 'boolean') searchParams.set('featured', String(params.featured));
+  if (params.sort) searchParams.set('sort', params.sort);
+  if (params.page) searchParams.set('page', String(params.page));
+  if (params.limit) searchParams.set('limit', String(params.limit));
+
+  const query = searchParams.toString();
+  return fetchPublicJson<PublicProjectsListResponse>(`/public/projects${query ? `?${query}` : ''}`);
+}
+
+export function fetchPublicProjectBySlug(slug: string): Promise<PublicProjectDetail | null> {
+  return fetchPublicJson<PublicProjectDetail>(`/public/projects/${encodeURIComponent(slug)}`);
 }

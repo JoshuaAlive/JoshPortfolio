@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { HeroSection } from '@/components/home/hero-section';
+import { ProjectCard } from '@/components/portfolio/project-card';
 import { Badge } from '@/components/ui/badge';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchPublicProfile, fetchPublicSkills } from '@/lib/api';
+import { fetchPublicProfile, fetchPublicProjects, fetchPublicSkills } from '@/lib/api';
 
 export const metadata: Metadata = {
   title: 'Home',
@@ -34,13 +35,15 @@ const HIGHLIGHTS = [
   },
 ];
 
-async function DynamicHeroAndSkills() {
-  const [profile, skillsData] = await Promise.all([
+async function DynamicHomeContent() {
+  const [profile, skillsData, featuredProjectsData] = await Promise.all([
     fetchPublicProfile(),
     fetchPublicSkills(),
+    fetchPublicProjects({ featured: true, limit: 3 }),
   ]);
 
   const featuredSkills = skillsData?.featuredSkills ?? [];
+  const featuredProjects = featuredProjectsData?.items ?? [];
 
   return (
     <>
@@ -73,6 +76,38 @@ async function DynamicHeroAndSkills() {
           </div>
         </section>
       ) : null}
+
+      {featuredProjects.length > 0 ? (
+        <section
+          aria-labelledby="featured-projects-heading"
+          className="border-t border-border bg-background py-14 sm:py-16"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2
+                  id="featured-projects-heading"
+                  className="text-2xl font-bold tracking-tight text-foreground"
+                >
+                  Featured Projects
+                </h2>
+                <p className="mt-2 text-sm text-muted sm:text-base">
+                  Selected production work and technical case studies.
+                </p>
+              </div>
+              <LinkButton href="/projects" variant="outline" size="sm">
+                View All Projects &rarr;
+              </LinkButton>
+            </div>
+
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredProjects.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }
@@ -98,7 +133,7 @@ export default function HomePage() {
   return (
     <>
       <Suspense fallback={<HeroSkeleton />}>
-        <DynamicHeroAndSkills />
+        <DynamicHomeContent />
       </Suspense>
 
       <section
