@@ -1,41 +1,78 @@
 import type { Metadata } from 'next';
+import { SkillsSection } from '@/components/portfolio/skills-section';
+import { SocialLinks } from '@/components/portfolio/social-links';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { fetchPublicProfile, fetchPublicSkills } from '@/lib/api';
 
 export const metadata: Metadata = {
   title: 'About & Skills',
-  description: 'Background, engineering approach, social links, and technical skills.',
+  description: 'Developer introduction, social links, and categorized technical skills.',
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const [profile, skillsData] = await Promise.all([
+    fetchPublicProfile(),
+    fetchPublicSkills(),
+  ]);
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">About &amp; Skills</h1>
-      <p className="mt-3 max-w-2xl text-base text-muted">
-        Developer profile, social links, and categorized technical skills will be connected to the
-        backend API in Iteration 05.
-      </p>
+    <div className="mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
+      <section aria-labelledby="about-heading" className="space-y-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 id="about-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            {profile?.fullName ?? 'Joshua Omotosho'}
+          </h1>
+          {profile?.availabilityStatus ? (
+            <Badge variant="accent">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              {profile.availabilityStatus}
+            </Badge>
+          ) : null}
+        </div>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <p className="text-lg font-medium text-muted">
+          {profile?.headline ?? 'Full-Stack Software Engineer'}
+          {profile?.location ? ` · ${profile.location}` : ''}
+        </p>
+
         <Card>
           <CardHeader>
-            <CardTitle>Profile Summary</CardTitle>
-            <CardDescription>Introduction, availability, and links</CardDescription>
+            <CardTitle>About Me</CardTitle>
+            <CardDescription>
+              {profile?.shortBio ??
+                'Building reliable web applications, scalable APIs, and thoughtful developer tools.'}
+            </CardDescription>
           </CardHeader>
-          <CardContent className="text-sm text-muted">
-            Ready for dynamic profile data from PostgreSQL.
+          <CardContent className="space-y-6">
+            <p className="whitespace-pre-line text-sm leading-7 text-foreground/90 sm:text-base">
+              {profile?.bio ??
+                'Start the NestJS backend API with seeded data to load the full developer profile.'}
+            </p>
+            {profile?.socialLinks?.length ? (
+              <div className="border-t border-border pt-5">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
+                  Connect
+                </p>
+                <SocialLinks links={profile.socialLinks} />
+              </div>
+            ) : null}
           </CardContent>
         </Card>
+      </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Technical Skills</CardTitle>
-            <CardDescription>Grouped by Backend, Frontend, and Databases</CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted">
-            Ready for skill categories and featured technologies.
-          </CardContent>
-        </Card>
-      </div>
+      <section aria-labelledby="skills-heading" className="space-y-6">
+        <div>
+          <h2 id="skills-heading" className="text-2xl font-bold tracking-tight">
+            Technical Skills
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Core technologies grouped by domain, with highlighted primary tools.
+          </p>
+        </div>
+
+        <SkillsSection categories={skillsData?.categories ?? []} />
+      </section>
     </div>
   );
 }
