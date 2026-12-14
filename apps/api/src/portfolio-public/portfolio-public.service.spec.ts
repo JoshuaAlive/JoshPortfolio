@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ProjectStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PortfolioPublicService } from './portfolio-public.service';
 
@@ -8,12 +9,18 @@ describe('PortfolioPublicService', () => {
   let prisma: {
     profile: { findFirst: jest.Mock };
     skillCategory: { findMany: jest.Mock };
+    project: { count: jest.Mock; findMany: jest.Mock; findFirst: jest.Mock };
+    projectCategory: { findMany: jest.Mock };
+    technology: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
       profile: { findFirst: jest.fn() },
       skillCategory: { findMany: jest.fn() },
+      project: { count: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
+      projectCategory: { findMany: jest.fn() },
+      technology: { findMany: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -98,5 +105,60 @@ describe('PortfolioPublicService', () => {
     expect(result.categories).toHaveLength(1);
     expect(result.featuredSkills).toHaveLength(1);
     expect(result.featuredSkills[0].name).toBe('NestJS');
+  });
+
+  it('lists only published projects with filters and pagination', async () => {
+    prisma.project.count.mockResolvedValue(1);
+    prisma.project.findMany.mockResolvedValue([
+      {
+        id: 'proj-1',
+        title: 'Portfolio Platform',
+        slug: 'portfolio-platform',
+        summary: 'Full-stack platform',
+        role: 'Full-Stack Engineer',
+        isFeatured: true,
+        githubUrl: 'https://github.com/example/repo',
+        liveUrl: 'https://example.com',
+        publishedAt: new Date('2026-12-01'),
+        category: { id: 'cat-1', name: 'Full-Stack Web', slug: 'full-stack-web' },
+        technologies: [
+          { technology: { id: 'tech-1', name: 'TypeScript', slug: 'typescript', color: '#3178C6' } },
+        ],
+        images: [],
+      },
+    ]);
+    prisma.projectCategory.findMany.mockResolvedValue([
+      { id: 'cat-1', name: 'Full-Stack Web', slug: 'full-stack-web' },
+    ]);
+    prisma.technology.findMany.mockResolvedValue([
+      { id: 'tech-1', name: 'TypeScript', slug: 'typescript', color: '#3178C6' },
+    ]);
+
+    const result = await service.listPublicProjects({
+      search: 'Portfolio',
+      category: 'full-stack-web',
+      technology: 'typescript',
+      page: 1,
+      limit: 9,
+      sort: 'order',
+    });
+
+    expect(prisma.project.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          status: ProjectStatus.PUBLISHED,
+        }),
+      }),
+    );
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].technologies[0].name).toBe('TypeScript');
+    expect(result.meta.total).toBe(1);
+  });
+
+  it('throws NotFoundException when project slug is missing or unpublished', async () => {
+    prisma.project.findFirst.mockResolvedValue(null);
+    await expect(service.getPublicProjectBySlug('draft-internal-tool')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });
