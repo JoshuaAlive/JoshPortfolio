@@ -150,6 +150,17 @@ export interface PublicBackgroundResponse {
   certifications: PublicCertification[];
 }
 
+export interface PublicResume {
+  id: string;
+  title: string;
+  versionLabel: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  downloadCount: number;
+  uploadedAt: string;
+}
+
 export interface FetchProjectsParams {
   search?: string;
   category?: string;
@@ -208,4 +219,8 @@ export function fetchPublicProjectBySlug(slug: string): Promise<PublicProjectDet
 
 export function fetchPublicBackground(): Promise<PublicBackgroundResponse | null> {
   return fetchPublicJson<PublicBackgroundResponse>('/public/background');
+}
+
+export function fetchPublicCv(): Promise<{ resume: PublicResume | null } | null> {
+  return fetchPublicJson<{ resume: PublicResume | null }>('/public/cv');
 }

@@ -26,6 +26,12 @@ const MODULES = [
     href: '/admin/background',
     cta: 'Manage Background',
   },
+  {
+    title: 'CV & Resumes',
+    description: 'Upload PDF resume versions, activate the live CV, and track downloads.',
+    href: '/admin/resumes',
+    cta: 'Manage CV',
+  },
 ];
 
 export default function AdminDashboardPage() {
