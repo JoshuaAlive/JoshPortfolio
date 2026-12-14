@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { HeroSection } from '@/components/home/hero-section';
 import { Badge } from '@/components/ui/badge';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { fetchPublicProfile, fetchPublicSkills } from '@/lib/api';
 
 export const metadata: Metadata = {
@@ -32,7 +34,7 @@ const HIGHLIGHTS = [
   },
 ];
 
-export default async function HomePage() {
+async function DynamicHeroAndSkills() {
   const [profile, skillsData] = await Promise.all([
     fetchPublicProfile(),
     fetchPublicSkills(),
@@ -71,6 +73,33 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+    </>
+  );
+}
+
+function HeroSkeleton() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+      <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <Skeleton className="h-6 w-56" />
+          <Skeleton className="h-14 w-full max-w-xl" />
+          <Skeleton className="h-20 w-full max-w-xl" />
+        </div>
+        <div className="lg:col-span-5">
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <>
+      <Suspense fallback={<HeroSkeleton />}>
+        <DynamicHeroAndSkills />
+      </Suspense>
 
       <section
         aria-labelledby="explore-heading"

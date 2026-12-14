@@ -51,7 +51,7 @@ function getApiBaseUrl(): string {
 async function fetchPublicJson<T>(path: string): Promise<T | null> {
   try {
     const response = await fetch(`${getApiBaseUrl()}${path}`, {
-      next: { revalidate: 60 },
+      cache: 'no-store',
     });
     if (!response.ok) {
       return null;
