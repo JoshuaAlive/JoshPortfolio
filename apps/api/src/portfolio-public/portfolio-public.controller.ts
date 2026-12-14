@@ -1,7 +1,10 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { ListProjectsQueryDto } from './dto/list-projects.query.dto';
 import {
   PortfolioPublicService,
   PublicProfileResponse,
+  PublicProjectDetail,
+  PublicProjectsListResponse,
   PublicSkillsResponse,
 } from './portfolio-public.service';
 
@@ -17,5 +20,15 @@ export class PortfolioPublicController {
   @Get('skills')
   getSkills(): Promise<PublicSkillsResponse> {
     return this.portfolioPublicService.getPublicSkills();
+  }
+
+  @Get('projects')
+  listProjects(@Query() query: ListProjectsQueryDto): Promise<PublicProjectsListResponse> {
+    return this.portfolioPublicService.listPublicProjects(query);
+  }
+
+  @Get('projects/:slug')
+  getProjectBySlug(@Param('slug') slug: string): Promise<PublicProjectDetail> {
+    return this.portfolioPublicService.getPublicProjectBySlug(slug);
   }
 }

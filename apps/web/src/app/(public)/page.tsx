@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { HeroSection } from '@/components/home/hero-section';
+import { ProjectCard } from '@/components/portfolio/project-card';
 import { Badge } from '@/components/ui/badge';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { fetchPublicProfile, fetchPublicSkills } from '@/lib/api';
+import { Skeleton } from '@/components/ui/skeleton';
+import { fetchPublicProfile, fetchPublicProjects, fetchPublicSkills } from '@/lib/api';
 
 export const metadata: Metadata = {
   title: 'Home',
@@ -32,13 +35,15 @@ const HIGHLIGHTS = [
   },
 ];
 
-export default async function HomePage() {
-  const [profile, skillsData] = await Promise.all([
+async function DynamicHomeContent() {
+  const [profile, skillsData, featuredProjectsData] = await Promise.all([
     fetchPublicProfile(),
     fetchPublicSkills(),
+    fetchPublicProjects({ featured: true, limit: 3 }),
   ]);
 
   const featuredSkills = skillsData?.featuredSkills ?? [];
+  const featuredProjects = featuredProjectsData?.items ?? [];
 
   return (
     <>
@@ -71,6 +76,65 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+      {featuredProjects.length > 0 ? (
+        <section
+          aria-labelledby="featured-projects-heading"
+          className="border-t border-border bg-background py-14 sm:py-16"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2
+                  id="featured-projects-heading"
+                  className="text-2xl font-bold tracking-tight text-foreground"
+                >
+                  Featured Projects
+                </h2>
+                <p className="mt-2 text-sm text-muted sm:text-base">
+                  Selected production work and technical case studies.
+                </p>
+              </div>
+              <LinkButton href="/projects" variant="outline" size="sm">
+                View All Projects &rarr;
+              </LinkButton>
+            </div>
+
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredProjects.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+function HeroSkeleton() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+      <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <Skeleton className="h-6 w-56" />
+          <Skeleton className="h-14 w-full max-w-xl" />
+          <Skeleton className="h-20 w-full max-w-xl" />
+        </div>
+        <div className="lg:col-span-5">
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <>
+      <Suspense fallback={<HeroSkeleton />}>
+        <DynamicHomeContent />
+      </Suspense>
 
       <section
         aria-labelledby="explore-heading"

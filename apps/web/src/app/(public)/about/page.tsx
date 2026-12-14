@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { SkillsSection } from '@/components/portfolio/skills-section';
 import { SocialLinks } from '@/components/portfolio/social-links';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageSkeleton } from '@/components/ui/skeleton';
 import { fetchPublicProfile, fetchPublicSkills } from '@/lib/api';
 
 export const metadata: Metadata = {
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
   description: 'Developer introduction, social links, and categorized technical skills.',
 };
 
-export default async function AboutPage() {
+async function AboutContent() {
   const [profile, skillsData] = await Promise.all([
     fetchPublicProfile(),
     fetchPublicSkills(),
@@ -74,5 +76,13 @@ export default async function AboutPage() {
         <SkillsSection categories={skillsData?.categories ?? []} />
       </section>
     </div>
+  );
+}
+
+export default function AboutPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AboutContent />
+    </Suspense>
   );
 }
