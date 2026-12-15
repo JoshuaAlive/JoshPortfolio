@@ -17,6 +17,7 @@ const ADMIN_NAV = [
   { label: 'CV / Resumes', href: '/admin/resumes' },
   { label: 'Messages', href: '/admin/messages' },
   { label: 'Analytics', href: '/admin/analytics' },
+  { label: 'GitHub', href: '/admin/github' },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

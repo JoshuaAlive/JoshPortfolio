@@ -161,6 +161,20 @@ export interface PublicResume {
   uploadedAt: string;
 }
 
+export interface PublicGitHubRepo {
+  id: string;
+  name: string;
+  fullName: string;
+  description: string | null;
+  htmlUrl: string;
+  homepageUrl: string | null;
+  language: string | null;
+  topics: string[];
+  starsCount: number;
+  forksCount: number;
+  githubUpdatedAt: string | null;
+}
+
 export interface FetchProjectsParams {
   search?: string;
   category?: string;
@@ -223,4 +237,8 @@ export function fetchPublicBackground(): Promise<PublicBackgroundResponse | null
 
 export function fetchPublicCv(): Promise<{ resume: PublicResume | null } | null> {
   return fetchPublicJson<{ resume: PublicResume | null }>('/public/cv');
+}
+
+export function fetchPublicGitHubRepos(): Promise<PublicGitHubRepo[] | null> {
+  return fetchPublicJson<PublicGitHubRepo[]>('/public/github/repositories');
 }
