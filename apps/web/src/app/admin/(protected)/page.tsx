@@ -38,6 +38,12 @@ const MODULES = [
     href: '/admin/messages',
     cta: 'Open Inbox',
   },
+  {
+    title: 'Portfolio Analytics',
+    description: 'View privacy-conscious page views, popular projects, and CV download stats.',
+    href: '/admin/analytics',
+    cta: 'View Analytics',
+  },
 ];
 
 export default function AdminDashboardPage() {
