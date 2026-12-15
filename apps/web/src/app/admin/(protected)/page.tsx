@@ -32,6 +32,12 @@ const MODULES = [
     href: '/admin/resumes',
     cta: 'Manage CV',
   },
+  {
+    title: 'Contact Inbox',
+    description: 'Review incoming recruiter messages, mark read/unread, or archive.',
+    href: '/admin/messages',
+    cta: 'Open Inbox',
+  },
 ];
 
 export default function AdminDashboardPage() {
