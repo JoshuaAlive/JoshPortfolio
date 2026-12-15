@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AnalyticsEventType } from '@prisma/client';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AuditService } from '../audit/audit.service';
@@ -31,6 +31,56 @@ export class ResumesService {
   private getApiBaseUrl(): string {
     const port = this.config.get<string>('PORT') ?? '4000';
     return this.config.get<string>('API_PUBLIC_URL') ?? `http://localhost:${port}`;
+  }
+
+  private getCloudinaryConfig(): {
+    cloudName: string;
+    apiKey: string;
+    apiSecret: string;
+  } | null {
+    const cloudName = this.config.get<string>('CLOUDINARY_CLOUD_NAME')?.trim();
+    const apiKey = this.config.get<string>('CLOUDINARY_API_KEY')?.trim();
+    const apiSecret = this.config.get<string>('CLOUDINARY_API_SECRET')?.trim();
+
+    if (!cloudName || !apiKey || !apiSecret) {
+      return null;
+    }
+    return { cloudName, apiKey, apiSecret };
+  }
+
+  private async uploadToCloudinary(
+    file: UploadedResumeFile,
+    publicId: string,
+    cfg: { cloudName: string; apiKey: string; apiSecret: string },
+  ): Promise<string> {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = 'josh-portfolio/resumes';
+    const signatureBase = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cfg.apiSecret}`;
+    const signature = createHash('sha1').update(signatureBase).digest('hex');
+
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.originalname);
+    form.append('api_key', cfg.apiKey);
+    form.append('timestamp', String(timestamp));
+    form.append('folder', folder);
+    form.append('public_id', publicId);
+    form.append('signature', signature);
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/raw/upload`,
+      { method: 'POST', body: form },
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new BadRequestException(`Cloud storage upload failed: ${errorText}`);
+    }
+
+    const payload = (await response.json()) as { secure_url?: string };
+    if (!payload.secure_url) {
+      throw new BadRequestException('Cloud storage did not return a secure URL');
+    }
+    return payload.secure_url;
   }
 
   validatePdfFile(file: UploadedResumeFile | undefined): asserts file is UploadedResumeFile {
@@ -65,13 +115,18 @@ export class ResumesService {
   ) {
     this.validatePdfFile(file);
 
-    const dir = this.getResumesDir();
-    mkdirSync(dir, { recursive: true });
-
     const storageKey = `${Date.now()}-${randomBytes(8).toString('hex')}.pdf`;
-    writeFileSync(join(dir, storageKey), file.buffer);
+    const cloudinary = this.getCloudinaryConfig();
+    let fileUrl = `${this.getApiBaseUrl()}/public/cv/file`;
 
-    const fileUrl = `${this.getApiBaseUrl()}/public/cv/file`;
+    if (cloudinary) {
+      fileUrl = await this.uploadToCloudinary(file, storageKey.replace(/\.pdf$/, ''), cloudinary);
+    } else {
+      const dir = this.getResumesDir();
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, storageKey), file.buffer);
+    }
+
     const existingCount = await this.prisma.resume.count();
     const shouldActivate = options.activate ?? existingCount === 0;
 
@@ -187,12 +242,20 @@ export class ResumesService {
       throw new NotFoundException('No active CV is currently available');
     }
 
-    const filePath = join(this.getResumesDir(), active.storageKey);
-    if (!existsSync(filePath)) {
-      throw new NotFoundException('Active CV file could not be found on storage');
+    let buffer: Buffer;
+    if (active.fileUrl.startsWith('https://res.cloudinary.com/')) {
+      const cloudRes = await fetch(active.fileUrl);
+      if (!cloudRes.ok) {
+        throw new NotFoundException('Active CV file could not be retrieved from cloud storage');
+      }
+      buffer = Buffer.from(await cloudRes.arrayBuffer());
+    } else {
+      const filePath = join(this.getResumesDir(), active.storageKey);
+      if (!existsSync(filePath)) {
+        throw new NotFoundException('Active CV file could not be found on storage');
+      }
+      buffer = readFileSync(filePath);
     }
-
-    const buffer = readFileSync(filePath);
 
     if (recordDownload) {
       await this.prisma.$transaction([

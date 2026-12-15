@@ -368,3 +368,28 @@ model ActivityLog {
   @@index([entityType, entityId])
   @@map("activity_logs")
 }
+
+model GitHubRepository {
+  id              String    @id @default(cuid())
+  githubId        Int       @unique @map("github_id")
+  name            String
+  fullName        String    @unique @map("full_name")
+  description     String?
+  htmlUrl         String    @map("html_url")
+  homepageUrl     String?   @map("homepage_url")
+  language        String?
+  topics          String[]  @default([])
+  starsCount      Int       @default(0) @map("stars_count")
+  forksCount      Int       @default(0) @map("forks_count")
+  isFork          Boolean   @default(false) @map("is_fork")
+  isArchived      Boolean   @default(false) @map("is_archived")
+  isFeatured      Boolean   @default(false) @map("is_featured")
+  displayOrder    Int       @default(0) @map("display_order")
+  githubUpdatedAt DateTime? @map("github_updated_at")
+  lastSyncedAt    DateTime  @default(now()) @map("last_synced_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([isFeatured, displayOrder])
+  @@map("github_repositories")
+}

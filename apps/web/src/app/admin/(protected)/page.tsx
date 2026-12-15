@@ -38,6 +38,18 @@ const MODULES = [
     href: '/admin/messages',
     cta: 'Open Inbox',
   },
+  {
+    title: 'Portfolio Analytics',
+    description: 'View privacy-conscious page views, popular projects, and CV download stats.',
+    href: '/admin/analytics',
+    cta: 'View Analytics',
+  },
+  {
+    title: 'GitHub Integration',
+    description: 'Sync public GitHub repositories and select featured repos for your portfolio.',
+    href: '/admin/github',
+    cta: 'Manage GitHub',
+  },
 ];
 
 export default function AdminDashboardPage() {

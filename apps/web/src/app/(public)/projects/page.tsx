@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { GitHubReposSection } from '@/components/portfolio/github-repos-section';
 import { ProjectCard } from '@/components/portfolio/project-card';
 import { ProjectsFilters } from '@/components/portfolio/projects-filters';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageSkeleton } from '@/components/ui/skeleton';
-import { fetchPublicProjects } from '@/lib/api';
+import { fetchPublicGitHubRepos, fetchPublicProjects } from '@/lib/api';
 
 export const metadata: Metadata = {
   title: 'Projects',
@@ -46,14 +47,17 @@ async function ProjectsContent({ searchParams }: ProjectsPageProps) {
   const page = Math.max(1, Number(resolved.page ?? '1') || 1);
   const sort = resolved.sort ?? 'order';
 
-  const data = await fetchPublicProjects({
-    search: resolved.search,
-    category: resolved.category,
-    technology: resolved.technology,
-    sort,
-    page,
-    limit: 9,
-  });
+  const [data, githubRepos] = await Promise.all([
+    fetchPublicProjects({
+      search: resolved.search,
+      category: resolved.category,
+      technology: resolved.technology,
+      sort,
+      page,
+      limit: 9,
+    }),
+    fetchPublicGitHubRepos(),
+  ]);
 
   const items = data?.items ?? [];
   const meta = data?.meta ?? { page: 1, limit: 9, total: 0, totalPages: 1 };
@@ -126,6 +130,8 @@ async function ProjectsContent({ searchParams }: ProjectsPageProps) {
           ) : null}
         </>
       )}
+
+      <GitHubReposSection repos={githubRepos ?? []} />
     </div>
   );
 }

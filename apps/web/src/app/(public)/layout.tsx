@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { PageViewTracker } from '@/components/analytics/page-view-tracker';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 
@@ -15,6 +16,9 @@ export default function PublicLayout({
       >
         Skip to main content
       </a>
+      <Suspense fallback={null}>
+        <PageViewTracker />
+      </Suspense>
       <Suspense fallback={<header className="h-16 border-b border-border bg-surface" />}>
         <SiteHeader />
       </Suspense>
