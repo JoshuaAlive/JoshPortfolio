@@ -22,7 +22,8 @@ export async function adminRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${getClientApiBaseUrl()}${path}`, {
+  const baseUrl = typeof window !== 'undefined' ? '/api/backend' : getClientApiBaseUrl();
+  const response = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers,
     credentials: 'include',
