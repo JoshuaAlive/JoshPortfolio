@@ -44,7 +44,7 @@ export class AuthController {
     const isProd = this.config.get<string>('NODE_ENV') === 'production';
     res.cookie(this.authService.getSessionCookieName(), rawToken, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: isProd ? 'none' : 'lax',
       secure: isProd,
       path: '/',
       expires: expiresAt,
@@ -70,7 +70,7 @@ export class AuthController {
     const isProd = this.config.get<string>('NODE_ENV') === 'production';
     res.clearCookie(cookieName, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: isProd ? 'none' : 'lax',
       secure: isProd,
       path: '/',
     });
