@@ -199,16 +199,28 @@ async function BackgroundContent() {
                 </CardHeader>
                 <CardContent className="space-y-2 text-xs text-muted">
                   {cert.credentialId ? <p>Credential ID: {cert.credentialId}</p> : null}
-                  {cert.credentialUrl || cert.fileUrl ? (
-                    <a
-                      href={cert.credentialUrl ?? cert.fileUrl ?? '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block font-medium text-accent hover:underline"
-                    >
-                      Verify Credential &rarr;
-                    </a>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-4">
+                    {cert.credentialUrl ? (
+                      <a
+                        href={cert.credentialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block font-medium text-accent hover:underline"
+                      >
+                        Verify Credential &rarr;
+                      </a>
+                    ) : null}
+                    {cert.fileUrl ? (
+                      <a
+                        href={cert.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block font-medium text-accent hover:underline"
+                      >
+                        {cert.credentialUrl ? 'View Certificate →' : 'Verify Credential →'}
+                      </a>
+                    ) : null}
+                  </div>
                 </CardContent>
               </Card>
             ))}
