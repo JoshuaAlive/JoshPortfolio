@@ -38,6 +38,7 @@ async function BackgroundContent() {
   const experiences = data?.experiences ?? [];
   const educations = data?.educations ?? [];
   const certifications = data?.certifications ?? [];
+  const recommendations = data?.recommendations ?? [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
@@ -227,6 +228,60 @@ async function BackgroundContent() {
           </div>
         )}
       </section>
+
+      {/* Recommendations */}
+      {recommendations.length > 0 ? (
+        <section aria-labelledby="recommendations-heading" className="space-y-5">
+          <h2 id="recommendations-heading" className="text-2xl font-bold tracking-tight">
+            Recommendations
+          </h2>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {recommendations.map((rec) => (
+              <Card key={rec.id} className="flex flex-col justify-between">
+                <CardHeader>
+                  <CardTitle className="text-base">{rec.authorName}</CardTitle>
+                  <CardDescription>
+                    {[rec.authorRole, rec.company].filter(Boolean).join(' · ') ||
+                      rec.relationship ||
+                      'Colleague / Manager'}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <blockquote className="whitespace-pre-line leading-6 text-foreground/90">
+                    &ldquo;{rec.content}&rdquo;
+                  </blockquote>
+                  {rec.relationship && (rec.authorRole || rec.company) ? (
+                    <p className="text-xs text-muted">{rec.relationship}</p>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    {rec.authorUrl ? (
+                      <a
+                        href={rec.authorUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-accent hover:underline"
+                      >
+                        View Profile &rarr;
+                      </a>
+                    ) : null}
+                    {rec.fileUrl ? (
+                      <a
+                        href={rec.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-accent hover:underline"
+                      >
+                        View Letter &rarr;
+                      </a>
+                    ) : null}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

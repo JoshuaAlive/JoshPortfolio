@@ -149,10 +149,23 @@ export interface PublicCertification {
   displayOrder: number;
 }
 
+export interface PublicRecommendation {
+  id: string;
+  authorName: string;
+  authorRole: string | null;
+  company: string | null;
+  relationship: string | null;
+  content: string;
+  authorUrl: string | null;
+  fileUrl: string | null;
+  displayOrder: number;
+}
+
 export interface PublicBackgroundResponse {
   experiences: PublicExperience[];
   educations: PublicEducation[];
   certifications: PublicCertification[];
+  recommendations: PublicRecommendation[];
 }
 
 @Injectable()
@@ -443,7 +456,7 @@ export class PortfolioPublicService {
   }
 
   async getPublicBackground(): Promise<PublicBackgroundResponse> {
-    const [experiences, educations, certifications] = await Promise.all([
+    const [experiences, educations, certifications, recommendations] = await Promise.all([
       this.prisma.experience.findMany({
         where: { isVisible: true },
         orderBy: [{ displayOrder: 'asc' }, { startDate: 'desc' }],
@@ -494,8 +507,23 @@ export class PortfolioPublicService {
           displayOrder: true,
         },
       }),
+      this.prisma.recommendation.findMany({
+        where: { isVisible: true },
+        orderBy: [{ displayOrder: 'asc' }, { createdAt: 'desc' }],
+        select: {
+          id: true,
+          authorName: true,
+          authorRole: true,
+          company: true,
+          relationship: true,
+          content: true,
+          authorUrl: true,
+          fileUrl: true,
+          displayOrder: true,
+        },
+      }),
     ]);
 
-    return { experiences, educations, certifications };
+    return { experiences, educations, certifications, recommendations };
   }
 }

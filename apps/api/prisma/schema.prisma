@@ -282,6 +282,24 @@ model Certification {
   @@map("certifications")
 }
 
+model Recommendation {
+  id           String   @id @default(cuid())
+  authorName   String   @map("author_name")
+  authorRole   String?  @map("author_role")
+  company      String?
+  relationship String?
+  content      String   @db.Text
+  authorUrl    String?  @map("author_url")
+  fileUrl      String?  @map("file_url")
+  displayOrder Int      @default(0) @map("display_order")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([isVisible, displayOrder])
+  @@map("recommendations")
+}
+
 model Resume {
   id              String           @id @default(cuid())
   title           String

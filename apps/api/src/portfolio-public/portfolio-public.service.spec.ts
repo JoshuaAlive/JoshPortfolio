@@ -15,6 +15,7 @@ describe('PortfolioPublicService', () => {
     experience: { findMany: jest.Mock };
     education: { findMany: jest.Mock };
     certification: { findMany: jest.Mock };
+    recommendation: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -27,6 +28,7 @@ describe('PortfolioPublicService', () => {
       experience: { findMany: jest.fn() },
       education: { findMany: jest.fn() },
       certification: { findMany: jest.fn() },
+      recommendation: { findMany: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -168,15 +170,17 @@ describe('PortfolioPublicService', () => {
     );
   });
 
-  it('returns visible experience, education, and certification records', async () => {
+  it('returns visible experience, education, certification, and recommendation records', async () => {
     prisma.experience.findMany.mockResolvedValue([{ id: 'exp-1', company: 'AliveDev' }]);
     prisma.education.findMany.mockResolvedValue([{ id: 'edu-1', institution: 'FUTA' }]);
     prisma.certification.findMany.mockResolvedValue([]);
+    prisma.recommendation.findMany.mockResolvedValue([{ id: 'rec-1', authorName: 'Jane Doe' }]);
 
     const result = await service.getPublicBackground();
 
     expect(result.experiences).toHaveLength(1);
     expect(result.educations).toHaveLength(1);
     expect(result.certifications).toHaveLength(0);
+    expect(result.recommendations).toHaveLength(1);
   });
 });

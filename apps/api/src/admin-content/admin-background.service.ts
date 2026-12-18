@@ -5,6 +5,7 @@ import {
   UpsertCertificationDto,
   UpsertEducationDto,
   UpsertExperienceDto,
+  UpsertRecommendationDto,
 } from './dto/background.dto';
 
 @Injectable()
@@ -258,6 +259,86 @@ export class AdminBackgroundService {
       adminId,
       action: 'ADMIN_CERTIFICATION_DELETED',
       entityType: 'Certification',
+      entityId: id,
+    });
+
+    return { deleted: true };
+  }
+
+  // Recommendations
+  listRecommendations() {
+    return this.prisma.recommendation.findMany({
+      orderBy: [{ displayOrder: 'asc' }, { createdAt: 'desc' }],
+    });
+  }
+
+  async createRecommendation(adminId: string, dto: UpsertRecommendationDto) {
+    const created = await this.prisma.recommendation.create({
+      data: {
+        authorName: dto.authorName.trim(),
+        authorRole: dto.authorRole?.trim() || null,
+        company: dto.company?.trim() || null,
+        relationship: dto.relationship?.trim() || null,
+        content: dto.content.trim(),
+        authorUrl: dto.authorUrl?.trim() || null,
+        fileUrl: dto.fileUrl?.trim() || null,
+        displayOrder: dto.displayOrder,
+        isVisible: dto.isVisible,
+      },
+    });
+
+    await this.audit.log({
+      adminId,
+      action: 'ADMIN_RECOMMENDATION_CREATED',
+      entityType: 'Recommendation',
+      entityId: created.id,
+    });
+
+    return created;
+  }
+
+  async updateRecommendation(adminId: string, id: string, dto: UpsertRecommendationDto) {
+    const existing = await this.prisma.recommendation.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Recommendation record not found');
+    }
+
+    const updated = await this.prisma.recommendation.update({
+      where: { id },
+      data: {
+        authorName: dto.authorName.trim(),
+        authorRole: dto.authorRole?.trim() || null,
+        company: dto.company?.trim() || null,
+        relationship: dto.relationship?.trim() || null,
+        content: dto.content.trim(),
+        authorUrl: dto.authorUrl?.trim() || null,
+        fileUrl: dto.fileUrl?.trim() || null,
+        displayOrder: dto.displayOrder,
+        isVisible: dto.isVisible,
+      },
+    });
+
+    await this.audit.log({
+      adminId,
+      action: 'ADMIN_RECOMMENDATION_UPDATED',
+      entityType: 'Recommendation',
+      entityId: updated.id,
+    });
+
+    return updated;
+  }
+
+  async deleteRecommendation(adminId: string, id: string): Promise<{ deleted: true }> {
+    const existing = await this.prisma.recommendation.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Recommendation record not found');
+    }
+
+    await this.prisma.recommendation.delete({ where: { id } });
+    await this.audit.log({
+      adminId,
+      action: 'ADMIN_RECOMMENDATION_DELETED',
+      entityType: 'Recommendation',
       entityId: id,
     });
 
