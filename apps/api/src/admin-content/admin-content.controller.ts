@@ -16,7 +16,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ProjectStatus } from '@prisma/client';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { AuthenticatedAdmin } from '../auth/auth.types';
@@ -59,6 +59,12 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/webp',
   'image/gif',
+]);
+const ALLOWED_CERTIFICATE_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
 ]);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -364,5 +370,80 @@ export class AdminContentController {
   @Delete('certifications/:id')
   deleteCertification(@CurrentAdmin() admin: AuthenticatedAdmin, @Param('id') id: string) {
     return this.backgroundService.deleteCertification(admin.id, id);
+  }
+
+  @Post('certifications/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_IMAGE_BYTES },
+    }),
+  )
+  async uploadCertificateFile(@UploadedFile() file: UploadedImageFile | undefined) {
+    if (!file) {
+      throw new BadRequestException('Certificate file is required');
+    }
+
+    if (!ALLOWED_CERTIFICATE_MIME_TYPES.has(file.mimetype)) {
+      throw new BadRequestException('Only PDF, PNG, JPEG, or WebP files are allowed');
+    }
+
+    if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+      throw new BadRequestException('Certificate file must be 5 MB or smaller');
+    }
+
+    const cloudName = this.config.get<string>('CLOUDINARY_CLOUD_NAME')?.trim();
+    const apiKey = this.config.get<string>('CLOUDINARY_API_KEY')?.trim();
+    const apiSecret = this.config.get<string>('CLOUDINARY_API_SECRET')?.trim();
+
+    if (cloudName && apiKey && apiSecret) {
+      const timestamp = Math.floor(Date.now() / 1000);
+      const folder = 'josh-portfolio/certifications';
+      const publicId = `${Date.now()}-${randomBytes(8).toString('hex')}`;
+      const signatureBase = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
+      const signature = createHash('sha1').update(signatureBase).digest('hex');
+
+      const form = new FormData();
+      form.append(
+        'file',
+        new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }),
+        file.originalname,
+      );
+      form.append('api_key', apiKey);
+      form.append('timestamp', String(timestamp));
+      form.append('folder', folder);
+      form.append('public_id', publicId);
+      form.append('signature', signature);
+
+      const resourceType = file.mimetype === 'application/pdf' ? 'raw' : 'image';
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`,
+        { method: 'POST', body: form },
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new BadRequestException(`Cloud storage upload failed: ${errorText}`);
+      }
+
+      const payload = (await response.json()) as { secure_url?: string };
+      if (!payload.secure_url) {
+        throw new BadRequestException('Cloud storage did not return a secure URL');
+      }
+      return { url: payload.secure_url };
+    }
+
+    const uploadsDir = join(process.cwd(), 'uploads', 'certifications');
+    mkdirSync(uploadsDir, { recursive: true });
+
+    const extension =
+      extname(file.originalname).toLowerCase() ||
+      (file.mimetype === 'application/pdf' ? '.pdf' : '.png');
+    const filename = `${Date.now()}-${randomBytes(8).toString('hex')}${extension}`;
+    writeFileSync(join(uploadsDir, filename), file.buffer);
+
+    const port = this.config.get<string>('PORT') ?? '4000';
+    const apiBaseUrl =
+      this.config.get<string>('API_PUBLIC_URL') ?? `http://localhost:${port}`;
+    return { url: `${apiBaseUrl}/uploads/certifications/${filename}` };
   }
 }
