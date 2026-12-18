@@ -176,9 +176,9 @@ export class UpsertRecommendationDto {
   @MaxLength(160)
   relationship?: string | null;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  content!: string;
+  content?: string | null;
 
   @IsOptional()
   @IsUrl({ require_tld: false })
