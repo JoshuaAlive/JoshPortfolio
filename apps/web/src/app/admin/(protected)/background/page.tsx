@@ -1015,20 +1015,12 @@ export default function AdminBackgroundPage() {
                   </FormField>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <FormField label="Company" htmlFor="rec-company">
                     <Input
                       id="rec-company"
                       value={recCompany}
                       onChange={(e) => setRecCompany(e.target.value)}
-                    />
-                  </FormField>
-                  <FormField label="Relationship" htmlFor="rec-rel">
-                    <Input
-                      id="rec-rel"
-                      placeholder="Managed Joshua directly"
-                      value={recRelationship}
-                      onChange={(e) => setRecRelationship(e.target.value)}
                     />
                   </FormField>
                   <FormField label="Display Order" htmlFor="rec-order">
@@ -1041,16 +1033,6 @@ export default function AdminBackgroundPage() {
                     />
                   </FormField>
                 </div>
-
-                <FormField label="Recommendation" htmlFor="rec-content" required>
-                  <Textarea
-                    id="rec-content"
-                    rows={4}
-                    required
-                    value={recContent}
-                    onChange={(e) => setRecContent(e.target.value)}
-                  />
-                </FormField>
 
                 <FormField label="Author Profile / LinkedIn URL" htmlFor="rec-url">
                   <Input
