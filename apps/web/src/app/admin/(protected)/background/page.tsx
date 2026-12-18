@@ -99,6 +99,8 @@ export default function AdminBackgroundPage() {
   const [certIssueDate, setCertIssueDate] = useState('');
   const [certCredId, setCertCredId] = useState('');
   const [certCredUrl, setCertCredUrl] = useState('');
+  const [certFileUrl, setCertFileUrl] = useState('');
+  const [certUploading, setCertUploading] = useState(false);
   const [certOrder, setCertOrder] = useState(0);
   const [certVisible, setCertVisible] = useState(true);
 
@@ -160,6 +162,7 @@ export default function AdminBackgroundPage() {
     setCertIssueDate('');
     setCertCredId('');
     setCertCredUrl('');
+    setCertFileUrl('');
     setCertOrder(0);
     setCertVisible(true);
   };
@@ -252,6 +255,7 @@ export default function AdminBackgroundPage() {
       issueDate: certIssueDate,
       credentialId: certCredId || null,
       credentialUrl: certCredUrl || null,
+      fileUrl: certFileUrl || null,
       displayOrder: Number(certOrder) || 0,
       isVisible: certVisible,
     };
@@ -276,6 +280,32 @@ export default function AdminBackgroundPage() {
         type: 'error',
         text: err instanceof AdminApiError ? err.message : 'Failed to save certification',
       });
+    }
+  };
+
+  const handleCertificateUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setCertUploading(true);
+    setMessage(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploaded = await adminRequest<{ url: string }>('/admin/certifications/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      setCertFileUrl(uploaded.url);
+      setMessage({ type: 'success', text: 'Certificate file uploaded. Click Save/Add to attach it.' });
+    } catch (err) {
+      setMessage({
+        type: 'error',
+        text: err instanceof AdminApiError ? err.message : 'Failed to upload certificate file',
+      });
+    } finally {
+      setCertUploading(false);
+      event.target.value = '';
     }
   };
 
@@ -752,6 +782,33 @@ export default function AdminBackgroundPage() {
                   />
                 </FormField>
 
+                <FormField
+                  label="Upload Certificate File (PDF or Image, max 5 MB)"
+                  htmlFor="cert-file"
+                  hint={certFileUrl ? `Uploaded: ${certFileUrl}` : 'Optional if Credential URL is provided.'}
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      id="cert-file"
+                      type="file"
+                      accept="application/pdf,image/png,image/jpeg,image/webp"
+                      disabled={certUploading}
+                      onChange={handleCertificateUpload}
+                      className="block text-sm text-muted file:mr-4 file:rounded-lg file:border file:border-border file:bg-surface-muted file:px-3.5 file:py-2 file:text-sm file:font-medium file:text-foreground"
+                    />
+                    {certFileUrl ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCertFileUrl('')}
+                      >
+                        Remove File
+                      </Button>
+                    ) : null}
+                  </div>
+                </FormField>
+
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -799,6 +856,7 @@ export default function AdminBackgroundPage() {
                         setCertIssueDate(toDateInput(item.issueDate));
                         setCertCredId(item.credentialId ?? '');
                         setCertCredUrl(item.credentialUrl ?? '');
+                        setCertFileUrl(item.fileUrl ?? '');
                         setCertOrder(item.displayOrder);
                         setCertVisible(item.isVisible);
                       }}
