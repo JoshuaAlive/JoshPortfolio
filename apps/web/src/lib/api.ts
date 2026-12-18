@@ -150,7 +150,7 @@ export interface PublicRecommendation {
   authorRole: string | null;
   company: string | null;
   relationship: string | null;
-  content: string;
+  content: string | null;
   authorUrl: string | null;
   fileUrl: string | null;
   displayOrder: number;

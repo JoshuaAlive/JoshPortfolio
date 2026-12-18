@@ -242,18 +242,10 @@ async function BackgroundContent() {
                 <CardHeader>
                   <CardTitle className="text-base">{rec.authorName}</CardTitle>
                   <CardDescription>
-                    {[rec.authorRole, rec.company].filter(Boolean).join(' · ') ||
-                      rec.relationship ||
-                      'Colleague / Manager'}
+                    {[rec.authorRole, rec.company].filter(Boolean).join(' · ') || 'Recommendation'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <blockquote className="whitespace-pre-line leading-6 text-foreground/90">
-                    &ldquo;{rec.content}&rdquo;
-                  </blockquote>
-                  {rec.relationship && (rec.authorRole || rec.company) ? (
-                    <p className="text-xs text-muted">{rec.relationship}</p>
-                  ) : null}
                   <div className="flex flex-wrap items-center gap-4 text-xs">
                     {rec.authorUrl ? (
                       <a
