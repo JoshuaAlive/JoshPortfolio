@@ -154,3 +154,45 @@ export class UpsertCertificationDto {
   @IsBoolean()
   isVisible = true;
 }
+
+export class UpsertRecommendationDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  authorName!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  authorRole?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  company?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  relationship?: string | null;
+
+  @IsString()
+  @IsNotEmpty()
+  content!: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  authorUrl?: string | null;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  fileUrl?: string | null;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  displayOrder = 0;
+
+  @IsBoolean()
+  isVisible = true;
+}

@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { FormField, Input, Textarea } from '@/components/ui/form-field';
 import { AdminApiError, adminRequest } from '@/lib/admin-api';
 
-type TabKey = 'experience' | 'education' | 'certifications';
+type TabKey = 'experience' | 'education' | 'certifications' | 'recommendations';
 
 interface ExperienceItem {
   id: string;
@@ -53,6 +53,19 @@ interface CertificationItem {
   isVisible: boolean;
 }
 
+interface RecommendationItem {
+  id: string;
+  authorName: string;
+  authorRole: string | null;
+  company: string | null;
+  relationship: string | null;
+  content: string;
+  authorUrl: string | null;
+  fileUrl: string | null;
+  displayOrder: number;
+  isVisible: boolean;
+}
+
 function toDateInput(value: string | null): string {
   if (!value) return '';
   return value.slice(0, 10);
@@ -63,6 +76,7 @@ export default function AdminBackgroundPage() {
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
   const [educations, setEducations] = useState<EducationItem[]>([]);
   const [certifications, setCertifications] = useState<CertificationItem[]>([]);
+  const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Experience form state
@@ -104,16 +118,31 @@ export default function AdminBackgroundPage() {
   const [certOrder, setCertOrder] = useState(0);
   const [certVisible, setCertVisible] = useState(true);
 
+  // Recommendation form state
+  const [recEditId, setRecEditId] = useState<string | null>(null);
+  const [recAuthorName, setRecAuthorName] = useState('');
+  const [recAuthorRole, setRecAuthorRole] = useState('');
+  const [recCompany, setRecCompany] = useState('');
+  const [recRelationship, setRecRelationship] = useState('');
+  const [recContent, setRecContent] = useState('');
+  const [recAuthorUrl, setRecAuthorUrl] = useState('');
+  const [recFileUrl, setRecFileUrl] = useState('');
+  const [recUploading, setRecUploading] = useState(false);
+  const [recOrder, setRecOrder] = useState(0);
+  const [recVisible, setRecVisible] = useState(true);
+
   const loadAll = useCallback(async () => {
     try {
-      const [exp, edu, cert] = await Promise.all([
+      const [exp, edu, cert, rec] = await Promise.all([
         adminRequest<ExperienceItem[]>('/admin/experience'),
         adminRequest<EducationItem[]>('/admin/education'),
         adminRequest<CertificationItem[]>('/admin/certifications'),
+        adminRequest<RecommendationItem[]>('/admin/recommendations'),
       ]);
       setExperiences(exp);
       setEducations(edu);
       setCertifications(cert);
+      setRecommendations(rec);
     } catch (err) {
       setMessage({
         type: 'error',
@@ -165,6 +194,19 @@ export default function AdminBackgroundPage() {
     setCertFileUrl('');
     setCertOrder(0);
     setCertVisible(true);
+  };
+
+  const resetRecForm = () => {
+    setRecEditId(null);
+    setRecAuthorName('');
+    setRecAuthorRole('');
+    setRecCompany('');
+    setRecRelationship('');
+    setRecContent('');
+    setRecAuthorUrl('');
+    setRecFileUrl('');
+    setRecOrder(0);
+    setRecVisible(true);
   };
 
   const handleSaveExperience = async (e: React.FormEvent) => {
@@ -309,6 +351,70 @@ export default function AdminBackgroundPage() {
     }
   };
 
+  const handleRecommendationUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setRecUploading(true);
+    setMessage(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploaded = await adminRequest<{ url: string }>('/admin/recommendations/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      setRecFileUrl(uploaded.url);
+      setMessage({ type: 'success', text: 'Recommendation letter uploaded. Click Save/Add to attach it.' });
+    } catch (err) {
+      setMessage({
+        type: 'error',
+        text: err instanceof AdminApiError ? err.message : 'Failed to upload recommendation file',
+      });
+    } finally {
+      setRecUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const handleSaveRecommendation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage(null);
+    const payload = {
+      authorName: recAuthorName,
+      authorRole: recAuthorRole || null,
+      company: recCompany || null,
+      relationship: recRelationship || null,
+      content: recContent,
+      authorUrl: recAuthorUrl || null,
+      fileUrl: recFileUrl || null,
+      displayOrder: Number(recOrder) || 0,
+      isVisible: recVisible,
+    };
+
+    try {
+      if (recEditId) {
+        await adminRequest(`/admin/recommendations/${recEditId}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await adminRequest('/admin/recommendations', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+      }
+      resetRecForm();
+      await loadAll();
+      setMessage({ type: 'success', text: 'Recommendation saved.' });
+    } catch (err) {
+      setMessage({
+        type: 'error',
+        text: err instanceof AdminApiError ? err.message : 'Failed to save recommendation',
+      });
+    }
+  };
+
   const handleDelete = async (endpoint: string) => {
     setMessage(null);
     try {
@@ -340,6 +446,7 @@ export default function AdminBackgroundPage() {
             ['experience', `Experience (${experiences.length})`],
             ['education', `Education (${educations.length})`],
             ['certifications', `Certifications (${certifications.length})`],
+            ['recommendations', `Recommendations (${recommendations.length})`],
           ] as const
         ).map(([key, label]) => (
           <Button
@@ -867,6 +974,183 @@ export default function AdminBackgroundPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDelete(`/admin/certifications/${item.id}`)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'recommendations' ? (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>{recEditId ? 'Edit Recommendation' : 'Add Recommendation'}</CardTitle>
+              <CardDescription>
+                Testimonials, endorsements, or recommendation letters from colleagues and managers.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSaveRecommendation} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField label="Author Name" htmlFor="rec-author" required>
+                    <Input
+                      id="rec-author"
+                      required
+                      value={recAuthorName}
+                      onChange={(e) => setRecAuthorName(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField label="Author Role" htmlFor="rec-role">
+                    <Input
+                      id="rec-role"
+                      placeholder="Engineering Manager"
+                      value={recAuthorRole}
+                      onChange={(e) => setRecAuthorRole(e.target.value)}
+                    />
+                  </FormField>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <FormField label="Company" htmlFor="rec-company">
+                    <Input
+                      id="rec-company"
+                      value={recCompany}
+                      onChange={(e) => setRecCompany(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField label="Relationship" htmlFor="rec-rel">
+                    <Input
+                      id="rec-rel"
+                      placeholder="Managed Joshua directly"
+                      value={recRelationship}
+                      onChange={(e) => setRecRelationship(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField label="Display Order" htmlFor="rec-order">
+                    <Input
+                      id="rec-order"
+                      type="number"
+                      min={0}
+                      value={recOrder}
+                      onChange={(e) => setRecOrder(Number(e.target.value))}
+                    />
+                  </FormField>
+                </div>
+
+                <FormField label="Recommendation" htmlFor="rec-content" required>
+                  <Textarea
+                    id="rec-content"
+                    rows={4}
+                    required
+                    value={recContent}
+                    onChange={(e) => setRecContent(e.target.value)}
+                  />
+                </FormField>
+
+                <FormField label="Author Profile / LinkedIn URL" htmlFor="rec-url">
+                  <Input
+                    id="rec-url"
+                    type="url"
+                    placeholder="https://linkedin.com/in/..."
+                    value={recAuthorUrl}
+                    onChange={(e) => setRecAuthorUrl(e.target.value)}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Upload Recommendation Letter (PDF or Image, max 5 MB)"
+                  htmlFor="rec-file"
+                  hint={recFileUrl ? `Uploaded: ${recFileUrl}` : 'Optional signed letter.'}
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      id="rec-file"
+                      type="file"
+                      accept="application/pdf,image/png,image/jpeg,image/webp"
+                      disabled={recUploading}
+                      onChange={handleRecommendationUpload}
+                      className="block text-sm text-muted file:mr-4 file:rounded-lg file:border file:border-border file:bg-surface-muted file:px-3.5 file:py-2 file:text-sm file:font-medium file:text-foreground"
+                    />
+                    {recFileUrl ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRecFileUrl('')}
+                      >
+                        Remove File
+                      </Button>
+                    ) : null}
+                  </div>
+                </FormField>
+
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={recVisible}
+                    onChange={(e) => setRecVisible(e.target.checked)}
+                  />
+                  <span>Publicly Visible</span>
+                </label>
+
+                <div className="flex gap-2">
+                  <Button type="submit" variant="primary">
+                    {recEditId ? 'Update Recommendation' : 'Add Recommendation'}
+                  </Button>
+                  {recEditId ? (
+                    <Button type="button" variant="ghost" onClick={resetRecForm}>
+                      Cancel
+                    </Button>
+                  ) : null}
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          <div className="space-y-3">
+            {recommendations.map((item) => (
+              <Card key={item.id}>
+                <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{item.authorName}</span>
+                      {!item.isVisible ? <Badge variant="outline">Hidden</Badge> : null}
+                    </div>
+                    <p className="mt-1 text-xs text-muted">
+                      {[item.authorRole, item.company].filter(Boolean).join(' · ') ||
+                        item.relationship ||
+                        'Recommendation'}
+                    </p>
+                    <p className="mt-2 line-clamp-2 text-xs text-foreground/80">{item.content}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setRecEditId(item.id);
+                        setRecAuthorName(item.authorName);
+                        setRecAuthorRole(item.authorRole ?? '');
+                        setRecCompany(item.company ?? '');
+                        setRecRelationship(item.relationship ?? '');
+                        setRecContent(item.content);
+                        setRecAuthorUrl(item.authorUrl ?? '');
+                        setRecFileUrl(item.fileUrl ?? '');
+                        setRecOrder(item.displayOrder);
+                        setRecVisible(item.isVisible);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDelete(`/admin/recommendations/${item.id}`)}
                     >
                       Delete
                     </Button>
