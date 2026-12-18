@@ -30,6 +30,7 @@ import {
   UpsertCertificationDto,
   UpsertEducationDto,
   UpsertExperienceDto,
+  UpsertRecommendationDto,
 } from './dto/background.dto';
 import { CreateSocialLinkDto, UpdateProfileDto, UpdateSocialLinkDto } from './dto/profile.dto';
 import {
@@ -372,15 +373,12 @@ export class AdminContentController {
     return this.backgroundService.deleteCertification(admin.id, id);
   }
 
-  @Post('certifications/upload')
-  @UseInterceptors(
-    FileInterceptor('file', {
-      limits: { fileSize: MAX_IMAGE_BYTES },
-    }),
-  )
-  async uploadCertificateFile(@UploadedFile() file: UploadedImageFile | undefined) {
+  private async uploadDocumentFile(
+    folderName: 'certifications' | 'recommendations',
+    file: UploadedImageFile | undefined,
+  ): Promise<{ url: string }> {
     if (!file) {
-      throw new BadRequestException('Certificate file is required');
+      throw new BadRequestException('Document file is required');
     }
 
     if (!ALLOWED_CERTIFICATE_MIME_TYPES.has(file.mimetype)) {
@@ -388,7 +386,7 @@ export class AdminContentController {
     }
 
     if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
-      throw new BadRequestException('Certificate file must be 5 MB or smaller');
+      throw new BadRequestException('File must be 5 MB or smaller');
     }
 
     const cloudName = this.config.get<string>('CLOUDINARY_CLOUD_NAME')?.trim();
@@ -397,7 +395,7 @@ export class AdminContentController {
 
     if (cloudName && apiKey && apiSecret) {
       const timestamp = Math.floor(Date.now() / 1000);
-      const folder = 'josh-portfolio/certifications';
+      const folder = `josh-portfolio/${folderName}`;
       const publicId = `${Date.now()}-${randomBytes(8).toString('hex')}`;
       const signatureBase = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
       const signature = createHash('sha1').update(signatureBase).digest('hex');
@@ -432,7 +430,7 @@ export class AdminContentController {
       return { url: payload.secure_url };
     }
 
-    const uploadsDir = join(process.cwd(), 'uploads', 'certifications');
+    const uploadsDir = join(process.cwd(), 'uploads', folderName);
     mkdirSync(uploadsDir, { recursive: true });
 
     const extension =
@@ -444,6 +442,54 @@ export class AdminContentController {
     const port = this.config.get<string>('PORT') ?? '4000';
     const apiBaseUrl =
       this.config.get<string>('API_PUBLIC_URL') ?? `http://localhost:${port}`;
-    return { url: `${apiBaseUrl}/uploads/certifications/${filename}` };
+    return { url: `${apiBaseUrl}/uploads/${folderName}/${filename}` };
+  }
+
+  @Post('certifications/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_IMAGE_BYTES },
+    }),
+  )
+  uploadCertificateFile(@UploadedFile() file: UploadedImageFile | undefined) {
+    return this.uploadDocumentFile('certifications', file);
+  }
+
+  // Recommendations
+  @Get('recommendations')
+  listRecommendations() {
+    return this.backgroundService.listRecommendations();
+  }
+
+  @Post('recommendations')
+  createRecommendation(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Body() dto: UpsertRecommendationDto,
+  ) {
+    return this.backgroundService.createRecommendation(admin.id, dto);
+  }
+
+  @Put('recommendations/:id')
+  updateRecommendation(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('id') id: string,
+    @Body() dto: UpsertRecommendationDto,
+  ) {
+    return this.backgroundService.updateRecommendation(admin.id, id, dto);
+  }
+
+  @Delete('recommendations/:id')
+  deleteRecommendation(@CurrentAdmin() admin: AuthenticatedAdmin, @Param('id') id: string) {
+    return this.backgroundService.deleteRecommendation(admin.id, id);
+  }
+
+  @Post('recommendations/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_IMAGE_BYTES },
+    }),
+  )
+  uploadRecommendationFile(@UploadedFile() file: UploadedImageFile | undefined) {
+    return this.uploadDocumentFile('recommendations', file);
   }
 }

@@ -144,10 +144,23 @@ export interface PublicCertification {
   displayOrder: number;
 }
 
+export interface PublicRecommendation {
+  id: string;
+  authorName: string;
+  authorRole: string | null;
+  company: string | null;
+  relationship: string | null;
+  content: string;
+  authorUrl: string | null;
+  fileUrl: string | null;
+  displayOrder: number;
+}
+
 export interface PublicBackgroundResponse {
   experiences: PublicExperience[];
   educations: PublicEducation[];
   certifications: PublicCertification[];
+  recommendations?: PublicRecommendation[];
 }
 
 export interface PublicResume {
