@@ -365,7 +365,29 @@ export default function AdminBackgroundPage() {
         body: formData,
       });
       setRecFileUrl(uploaded.url);
-      setMessage({ type: 'success', text: 'Recommendation letter uploaded. Click Save/Add to attach it.' });
+      if (recEditId) {
+        await adminRequest(`/admin/recommendations/${recEditId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            authorName: recAuthorName,
+            authorRole: recAuthorRole || null,
+            company: recCompany || null,
+            relationship: recRelationship || null,
+            content: recContent || null,
+            authorUrl: recAuthorUrl || null,
+            fileUrl: uploaded.url,
+            displayOrder: Number(recOrder) || 0,
+            isVisible: recVisible,
+          }),
+        });
+        await loadAll();
+        setMessage({ type: 'success', text: 'Recommendation letter uploaded and saved!' });
+      } else {
+        setMessage({
+          type: 'success',
+          text: 'Recommendation letter uploaded. Click Add Recommendation to save.',
+        });
+      }
     } catch (err) {
       setMessage({
         type: 'error',
@@ -1081,8 +1103,12 @@ export default function AdminBackgroundPage() {
                 </label>
 
                 <div className="flex gap-2">
-                  <Button type="submit" variant="primary">
-                    {recEditId ? 'Update Recommendation' : 'Add Recommendation'}
+                  <Button type="submit" variant="primary" disabled={recUploading}>
+                    {recUploading
+                      ? 'Uploading letter...'
+                      : recEditId
+                        ? 'Update Recommendation'
+                        : 'Add Recommendation'}
                   </Button>
                   {recEditId ? (
                     <Button type="button" variant="ghost" onClick={resetRecForm}>
@@ -1101,6 +1127,7 @@ export default function AdminBackgroundPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{item.authorName}</span>
+                      {item.fileUrl ? <Badge variant="accent">Letter Attached</Badge> : null}
                       {!item.isVisible ? <Badge variant="outline">Hidden</Badge> : null}
                     </div>
                     <p className="mt-1 text-xs text-muted">
